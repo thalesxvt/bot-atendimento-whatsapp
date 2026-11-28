@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from bot.handler import handle
+from bot.handler import MSG_PEDIDO_OK, handle
 from bot.history import History
 from bot.llm import FakeProvider
 from bot.whatsapp import Incoming, Outgoing
@@ -109,6 +109,33 @@ def test_pausa_que_expira_nao_mostra_conversa_de_antes_do_humano(run):
     llm = FakeProvider("Oi!")
     run(text("oi"), llm, now=NOW + timedelta(hours=5))
     assert [m.text for m in llm.calls[-1][1]] == ["ainda aí?", "oi"]
+
+
+RESUMO = "Meia calabresa/meia mussarela R$ 49,90 + entrega R$ 6,00 = R$ 55,90. Rua Joana 10. Pix."
+
+
+def test_pedido_fechado_vai_pro_dono_e_confirma_pro_cliente(run):
+    out = run(text("sim, pode confirmar"), FakeProvider(f"[PEDIDO]\n{RESUMO}"))
+    assert [o.to for o in out] == [CLIENTE, OWNER]
+    assert out[0].text == MSG_PEDIDO_OK
+    assert "[PEDIDO]" not in out[1].text
+    assert RESUMO in out[1].text and CLIENTE in out[1].text
+
+
+def test_pedido_nao_pausa_e_ia_lembra_que_enviou(run, history):
+    run(text("sim, pode confirmar"), FakeProvider(f"[PEDIDO] {RESUMO}"))
+    assert not history.is_paused(CLIENTE, NOW)
+    llm = FakeProvider("Sim, pode pagar na entrega.")
+    assert run(text("posso pagar na entrega?"), llm) == [Outgoing(CLIENTE, "Sim, pode pagar na entrega.")]
+    historico = " ".join(m.text for m in llm.calls[-1][1])
+    assert RESUMO in historico and "[PEDIDO]" not in historico
+
+
+def test_pedido_sem_dono_configurado_so_confirma_cliente(history, make_settings):
+    settings = make_settings(owner_number="")
+    out = handle(text("sim"), history=history, llm=FakeProvider(f"[PEDIDO] {RESUMO}"),
+                 system_prompt="SYS", settings=settings, now=NOW)
+    assert out == [Outgoing(CLIENTE, MSG_PEDIDO_OK)]
 
 
 def test_owner_other_messages_ignored(run):

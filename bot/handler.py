@@ -17,6 +17,8 @@ MSG_SO_TEXTO = "Por enquanto só consigo ler mensagens de texto 🙂 Pode escrev
 MSG_HANDOFF = "Vou chamar alguém da equipe pra te ajudar, só um instante!"
 MSG_ERRO = "Tive um probleminha aqui, já te respondo!"
 RESUME_COMMAND = "/voltar"
+ORDER_TOKEN = "[PEDIDO]"
+MSG_PEDIDO_OK = "Pedido enviado pra equipe! ✅ Já já confirmamos o endereço e o tempo de entrega."
 
 
 def handle(
@@ -74,7 +76,17 @@ def handle(
             ))
         return out
 
-    # 7. Caso normal: responde (quebrando se for longo) e guarda no histórico.
+    # 7. Pedido fechado: confirma pro cliente e manda o resumo pro dono. Não pausa.
+    if ORDER_TOKEN in reply:
+        resumo = reply.replace(ORDER_TOKEN, "").strip() or msg.text
+        # Guarda o resumo no histórico pra IA saber que o pedido já foi enviado.
+        history.add(msg.from_, "assistant", f"{MSG_PEDIDO_OK}\nResumo do pedido: {resumo}")
+        out = [Outgoing(msg.from_, MSG_PEDIDO_OK)]
+        if owner:
+            out.append(Outgoing(owner, f"🍕 Novo pedido de {msg.from_}:\n{resumo}"))
+        return out
+
+    # 8. Caso normal: responde (quebrando se for longo) e guarda no histórico.
     history.add(msg.from_, "assistant", reply)
     return [Outgoing(msg.from_, part) for part in split_text(reply)]
 

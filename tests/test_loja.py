@@ -15,3 +15,9 @@ def test_prompt_contains_store_data_and_rules():
     assert "Pizza portuguesa" in p
     assert "[HUMANO]" in p
     assert "não invente" in p.lower()
+
+
+def test_prompt_ensina_a_fechar_pedido():
+    p = build_system_prompt(load_loja("loja.yaml"))
+    assert "[PEDIDO]" in p
+    assert "área de entrega" in p  # a IA não decide se o endereço está no raio
