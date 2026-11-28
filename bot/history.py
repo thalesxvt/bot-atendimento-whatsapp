@@ -26,6 +26,8 @@ class History:
             CREATE INDEX IF NOT EXISTS idx_messages_phone ON messages(phone, id);
             CREATE TABLE IF NOT EXISTS seen_ids (msg_id TEXT PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS pauses (phone TEXT PRIMARY KEY, until TEXT NOT NULL);
+            -- A IA só enxerga mensagens com id > after_id (ver reset_context).
+            CREATE TABLE IF NOT EXISTS context_start (phone TEXT PRIMARY KEY, after_id INTEGER NOT NULL);
             """
         )
         self.conn.commit()
@@ -39,8 +41,11 @@ class History:
     def recent(self, phone: str, limit: int) -> list[Message]:
         # Pega as N mais novas (DESC) e depois inverte, pra ficar da mais antiga pra mais nova.
         rows = self.conn.execute(
-            "SELECT role, text FROM messages WHERE phone = ? ORDER BY id DESC LIMIT ?",
-            (phone, limit),
+            """SELECT role, text FROM messages
+               WHERE phone = ?
+                 AND id > COALESCE((SELECT after_id FROM context_start WHERE phone = ?), 0)
+               ORDER BY id DESC LIMIT ?""",
+            (phone, phone, limit),
         ).fetchall()
         return [Message(role=r, text=t) for r, t in reversed(rows)]
 
@@ -59,6 +64,17 @@ class History:
     def is_paused(self, phone: str, now: datetime) -> bool:
         row = self.conn.execute("SELECT until FROM pauses WHERE phone = ?", (phone,)).fetchone()
         return row is not None and datetime.fromisoformat(row[0]) > now
+
+    def reset_context(self, phone: str) -> None:
+        """Faz a IA "esquecer" a conversa até aqui, sem apagar nada do banco.
+        Usado quando um humano assume: o que ele conversou não está no histórico,
+        e o rastro de "vou chamar alguém" fazia a IA chamar o dono de novo."""
+        self.conn.execute(
+            """INSERT OR REPLACE INTO context_start (phone, after_id)
+               VALUES (?, COALESCE((SELECT MAX(id) FROM messages WHERE phone = ?), 0))""",
+            (phone, phone),
+        )
+        self.conn.commit()
 
     def resume(self, phone: str) -> None:
         self.conn.execute("DELETE FROM pauses WHERE phone = ?", (phone,))

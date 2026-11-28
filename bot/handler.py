@@ -63,6 +63,7 @@ def handle(
     if HANDOFF_TOKEN in reply:
         history.pause(msg.from_, now + timedelta(hours=settings.pause_hours))
         history.add(msg.from_, "assistant", MSG_HANDOFF)
+        history.reset_context(msg.from_)  # quando o bot voltar, começa do zero
         out = [Outgoing(msg.from_, MSG_HANDOFF)]
         if owner:
             out.append(Outgoing(
@@ -83,5 +84,6 @@ def _owner_command(msg: Incoming, history: History, owner: str) -> list[Outgoing
     if len(parts) == 2 and parts[0].lower() == RESUME_COMMAND:
         customer = "".join(ch for ch in parts[1] if ch.isdigit())
         history.resume(customer)
+        history.reset_context(customer)  # o que foi dito durante o atendimento humano não vai pra IA
         return [Outgoing(owner, f"✅ Bot reativado pra {customer}.")]
     return []

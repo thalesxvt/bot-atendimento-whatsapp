@@ -91,6 +91,26 @@ def test_owner_resume_command(run, history):
     assert len(out) == 1 and out[0].to == OWNER and CLIENTE in out[0].text
 
 
+def test_depois_do_voltar_ia_comeca_do_zero(run):
+    # Bug real: o histórico cheio de "vou chamar alguém" fazia a IA chamar o dono de novo.
+    run(text("quanto é a calabresa?"), FakeProvider("R$ 49,90"))
+    run(text("quero falar com alguém"), FakeProvider("[HUMANO]"))
+    run(text("voltou?"), FakeProvider("x"))  # pausado: só registra
+    run(text(f"/voltar {CLIENTE}", frm=OWNER), FakeProvider("x"))
+    llm = FakeProvider("Olá!")
+    assert run(text("oi tudo bem"), llm) == [Outgoing(CLIENTE, "Olá!")]
+    assert [m.text for m in llm.calls[-1][1]] == ["oi tudo bem"]
+
+
+def test_pausa_que_expira_nao_mostra_conversa_de_antes_do_humano(run):
+    run(text("quanto é a calabresa?"), FakeProvider("R$ 49,90"))
+    run(text("quero falar com alguém"), FakeProvider("[HUMANO]"))
+    run(text("ainda aí?"), FakeProvider("x"))  # pausado
+    llm = FakeProvider("Oi!")
+    run(text("oi"), llm, now=NOW + timedelta(hours=5))
+    assert [m.text for m in llm.calls[-1][1]] == ["ainda aí?", "oi"]
+
+
 def test_owner_other_messages_ignored(run):
     llm = FakeProvider("x")
     assert run(text("bom dia", frm=OWNER), llm) == []
