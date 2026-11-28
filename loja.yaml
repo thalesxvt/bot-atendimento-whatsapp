@@ -17,6 +17,8 @@ faq:
     resposta: Sim, entregamos num raio de 5 km. A taxa de entrega é R$ 6,00.
   - pergunta: Quais formas de pagamento?
     resposta: Pix, cartão de crédito e débito, e dinheiro na entrega.
+  - pergunta: Pode pizza meio a meio?
+    resposta: Pode sim, até 2 sabores por pizza. O preço é o do sabor mais caro.
   - pergunta: Quanto tempo demora a entrega?
     resposta: Em média 40 a 60 minutos, dependendo do movimento.
 
