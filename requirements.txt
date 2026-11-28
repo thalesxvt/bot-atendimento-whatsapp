@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+httpx
+PyYAML
+python-dotenv
+google-genai
+anthropic
+pytest

@@ -1,0 +1,23 @@
+# Ficha da loja: tudo que o bot sabe vem daqui.
+# Para atender outro comércio, é só trocar este arquivo.
+
+nome: Pizzaria do Bairro
+descricao: Pizzaria de bairro com massa artesanal, delivery e retirada no balcão.
+horario: Terça a domingo, das 18h às 23h30. Fechado às segundas.
+endereco: Rua das Flores, 123 - Centro, São Caetano do Sul - SP
+
+produtos:
+  - "Pizza de calabresa (8 pedaços) - R$ 49,90"
+  - "Pizza de mussarela (8 pedaços) - R$ 45,90"
+  - "Pizza portuguesa (8 pedaços) - R$ 54,90"
+  - "Refrigerante 2L - R$ 12,00"
+
+faq:
+  - pergunta: Vocês entregam?
+    resposta: Sim, entregamos num raio de 5 km. A taxa de entrega é R$ 6,00.
+  - pergunta: Quais formas de pagamento?
+    resposta: Pix, cartão de crédito e débito, e dinheiro na entrega.
+  - pergunta: Quanto tempo demora a entrega?
+    resposta: Em média 40 a 60 minutos, dependendo do movimento.
+
+tom: simpático e direto, mensagens curtas, sem exagerar nos emojis
