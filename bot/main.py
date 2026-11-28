@@ -32,6 +32,14 @@ def create_app(*, settings: Settings, history: History, llm: LLMProvider, wa_cli
     app = FastAPI(title="Bot de atendimento")
 
     def process(payload: dict) -> None:
+        # Resumo do que chegou (sem conteúdo): ajuda a entender webhooks que não viram mensagem.
+        for entry in payload.get("entry") or []:
+            for change in entry.get("changes") or []:
+                value = change.get("value") or {}
+                log.info("webhook: field=%s value_keys=%s", change.get("field"), sorted(value))
+                for st in value.get("statuses") or []:
+                    # "failed" traz o motivo em errors (ex.: número fora da lista de teste)
+                    log.info("status: %s para %s errors=%s", st.get("status"), st.get("recipient_id"), st.get("errors"))
         for msg in parse_webhook(payload):
             try:
                 outgoing = handle(msg, history=history, llm=llm, system_prompt=system_prompt,
