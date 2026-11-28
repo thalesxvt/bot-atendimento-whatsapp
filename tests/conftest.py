@@ -21,3 +21,16 @@ def _make_settings(**overrides) -> Settings:
 @pytest.fixture
 def make_settings():
     return _make_settings
+
+
+import json
+from pathlib import Path
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture
+def load():
+    def _load(name: str) -> dict:
+        return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+    return _load
