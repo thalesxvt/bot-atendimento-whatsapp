@@ -17,6 +17,14 @@ MSG_SO_TEXTO = "Por enquanto só consigo ler mensagens de texto 🙂 Pode escrev
 MSG_HANDOFF = "Vou chamar alguém da equipe pra te ajudar, só um instante!"
 MSG_ERRO = "Tive um probleminha aqui, já te respondo!"
 RESUME_COMMAND = "/voltar"
+CONFIRM_COMMAND = "/ok"
+MESSAGE_COMMAND = "/msg"
+OWNER_HELP = (
+    "Comandos:\n"
+    "/ok <numero> <tempo> → confirma o pedido (ex.: /ok 5511999999999 40 min)\n"
+    "/msg <numero> <texto> → manda uma mensagem pro cliente\n"
+    "/voltar <numero> → reativa o bot pra esse cliente"
+)
 ORDER_TOKEN = "[PEDIDO]"
 MSG_PEDIDO_OK = "Pedido enviado pra equipe! ✅ Já já confirmamos o endereço e o tempo de entrega."
 
@@ -83,7 +91,12 @@ def handle(
         history.add(msg.from_, "assistant", f"{MSG_PEDIDO_OK}\nResumo do pedido: {resumo}")
         out = [Outgoing(msg.from_, MSG_PEDIDO_OK)]
         if owner:
-            out.append(Outgoing(owner, f"🍕 Novo pedido de {msg.from_}:\n{resumo}"))
+            out.append(Outgoing(
+                owner,
+                f"🍕 Novo pedido de {msg.from_}:\n{resumo}\n\n"
+                f"Pra confirmar: {CONFIRM_COMMAND} {msg.from_} 40 min\n"
+                f"Pra falar com ele: {MESSAGE_COMMAND} {msg.from_} <texto>",
+            ))
         return out
 
     # 8. Caso normal: responde (quebrando se for longo) e guarda no histórico.
@@ -92,10 +105,26 @@ def handle(
 
 
 def _owner_command(msg: Incoming, history: History, owner: str) -> list[Outgoing]:
-    parts = (msg.text or "").split()
-    if len(parts) == 2 and parts[0].lower() == RESUME_COMMAND:
-        customer = "".join(ch for ch in parts[1] if ch.isdigit())
+    """Comandos que o dono manda do celular dele. O número do bot não funciona no app
+    do WhatsApp, então é por aqui que a loja fala com o cliente."""
+    text = (msg.text or "").strip()
+    if not text.startswith("/"):
+        return []  # conversa normal do dono com o bot: ignora
+    parts = text.split(maxsplit=2)
+    cmd = parts[0].lower()
+    customer = "".join(ch for ch in parts[1] if ch.isdigit()) if len(parts) > 1 else ""
+
+    if cmd == RESUME_COMMAND and customer and len(parts) == 2:
         history.resume(customer)
         history.reset_context(customer)  # o que foi dito durante o atendimento humano não vai pra IA
         return [Outgoing(owner, f"✅ Bot reativado pra {customer}.")]
-    return []
+
+    if cmd in (CONFIRM_COMMAND, MESSAGE_COMMAND) and customer and len(parts) == 3:
+        if cmd == CONFIRM_COMMAND:
+            to_customer = f"Pedido confirmado! ✅ Previsão de entrega: {parts[2]}."
+        else:
+            to_customer = parts[2]
+        history.add(customer, "assistant", to_customer)  # a IA fica sabendo o que a loja disse
+        return [Outgoing(customer, to_customer), Outgoing(owner, f"✉️ Enviado pra {customer}.")]
+
+    return [Outgoing(owner, OWNER_HELP)]

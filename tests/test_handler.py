@@ -138,6 +138,32 @@ def test_pedido_sem_dono_configurado_so_confirma_cliente(history, make_settings)
     assert out == [Outgoing(CLIENTE, MSG_PEDIDO_OK)]
 
 
+def test_alerta_de_pedido_traz_comandos_prontos(run):
+    out = run(text("sim"), FakeProvider(f"[PEDIDO] {RESUMO}"))
+    assert f"/ok {CLIENTE}" in out[1].text and f"/msg {CLIENTE}" in out[1].text
+
+
+def test_dono_confirma_pedido_com_tempo(run, history):
+    out = run(text(f"/ok {CLIENTE} 40 min", frm=OWNER), FakeProvider(RuntimeError("não chama IA")))
+    assert out[0] == Outgoing(CLIENTE, "Pedido confirmado! ✅ Previsão de entrega: 40 min.")
+    assert out[1].to == OWNER and CLIENTE in out[1].text
+    assert history.recent(CLIENTE, 20)[-1].text == out[0].text  # IA sabe o que a loja disse
+
+
+def test_dono_manda_mensagem_livre_pro_cliente(run, history):
+    out = run(text(f"/msg {CLIENTE} Oi! Acabou a calabresa, pode ser portuguesa?", frm=OWNER),
+              FakeProvider("x"))
+    assert out[0] == Outgoing(CLIENTE, "Oi! Acabou a calabresa, pode ser portuguesa?")
+    assert out[1].to == OWNER
+    assert history.recent(CLIENTE, 20)[-1].role == "assistant"
+
+
+def test_comando_do_dono_incompleto_mostra_ajuda(run):
+    out = run(text(f"/ok {CLIENTE}", frm=OWNER), FakeProvider("x"))
+    assert len(out) == 1 and out[0].to == OWNER
+    assert "/ok" in out[0].text and "/msg" in out[0].text and "/voltar" in out[0].text
+
+
 def test_owner_other_messages_ignored(run):
     llm = FakeProvider("x")
     assert run(text("bom dia", frm=OWNER), llm) == []
