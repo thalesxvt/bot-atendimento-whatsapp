@@ -46,6 +46,18 @@ Preencha o `.env` (passo a passo abaixo). Rodar os testes:
 .venv\Scripts\python -m pytest -v
 ```
 
+## Comandos do dono
+
+O número do bot (Cloud API) não funciona no app do WhatsApp, então a loja fala com o cliente mandando comandos, do número em `OWNER_NUMBER`, para o número do bot:
+
+| Comando | O que faz |
+|---|---|
+| `/ok <numero> <tempo>` | Confirma o pedido: cliente recebe "Pedido confirmado! ✅ Previsão de entrega: <tempo>." |
+| `/msg <numero> <texto>` | Manda qualquer texto pro cliente em nome da loja |
+| `/voltar <numero>` | Reativa o bot depois que um humano assumiu |
+
+Os alertas de pedido e de "chamar humano" já chegam com os comandos prontos. Comando errado responde com esta ajuda.
+
 ## Simulador (testar sem WhatsApp)
 
 Conversa com o bot pelo terminal, com as mesmas regras, IA e memória (salva em `simulador.db`). Só precisa do `GEMINI_API_KEY` no `.env`.
