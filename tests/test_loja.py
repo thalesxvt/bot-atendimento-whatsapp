@@ -21,3 +21,4 @@ def test_prompt_ensina_a_fechar_pedido():
     p = build_system_prompt(load_loja("loja.yaml"))
     assert "[PEDIDO]" in p
     assert "área de entrega" in p  # a IA não decide se o endereço está no raio
+    assert "uma coisa por vez" in p  # conversa, não formulário
