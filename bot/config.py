@@ -20,6 +20,7 @@ class Settings:
     db_path: str = "bot.db"
     history_limit: int = 20
     pause_hours: int = 4
+    app_secret: str = ""
 
 
 def load_settings(env_file: str | None = ".env") -> Settings:
