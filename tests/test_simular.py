@@ -2,7 +2,7 @@ from datetime import datetime
 
 from bot.history import History
 from bot.llm import FakeProvider
-from bot.simular import CLIENTE, DONO, Simulador, to_incoming
+from bot.simular import CLIENTE, DONO, MSG_PAUSADO, Simulador, to_incoming
 from bot.whatsapp import Outgoing
 
 
@@ -54,5 +54,5 @@ def test_pedido_de_humano_avisa_o_dono_e_voltar_reativa(tmp_path, make_settings)
     linhas = sim.enviar("quero falar com alguém")
     assert any(l.startswith("🤖 → cliente:") for l in linhas)
     assert any(l.startswith("📲 → dono:") for l in linhas)
-    assert sim.enviar("oi?") == []  # pausado: bot fica quieto
+    assert sim.enviar("oi?") == [MSG_PAUSADO]  # pausado: bot fica quieto, simulador explica
     assert sim.enviar(f"/dono /voltar {CLIENTE}") == [f"📲 → dono: ✅ Bot reativado pra {CLIENTE}."]

@@ -26,6 +26,7 @@ from bot.whatsapp import Incoming, Outgoing
 CLIENTE = "5511900000001"  # números de mentira, só existem no simulador
 DONO = "5511900000002"
 DB_SIMULADOR = "simulador.db"  # separado do bot.db pra não misturar com conversas reais
+MSG_PAUSADO = f"(bot pausado com esse cliente: ele chamou um humano. Pra reativar: /dono /voltar {CLIENTE})"
 
 
 def to_incoming(linha: str) -> Incoming | None:
@@ -61,8 +62,11 @@ class Simulador:
         msg = to_incoming(linha)
         if msg is None:
             return []
+        agora = self.now()
         saida = handle(msg, history=self.history, llm=self.llm, system_prompt=self.system_prompt,
-                       settings=self.settings, now=self.now())
+                       settings=self.settings, now=agora)
+        if not saida and msg.from_ == CLIENTE and self.history.is_paused(CLIENTE, agora):
+            return [MSG_PAUSADO]  # no WhatsApp o silêncio é proposital; aqui explicamos
         return [self.formatar(o) for o in saida]
 
 
