@@ -30,6 +30,7 @@ Cliente recebe ◄── Graph API ◄── bot/whatsapp.py ◄─────�
 | `bot/whatsapp.py` | Lê o webhook e envia mensagens |
 | `bot/handler.py` | Regras do atendimento |
 | `bot/main.py` | Servidor web |
+| `bot/simular.py` | Simulador de conversa no terminal |
 
 ## Instalação
 
@@ -45,7 +46,22 @@ Preencha o `.env` (passo a passo abaixo). Rodar os testes:
 .venv\Scripts\python -m pytest -v
 ```
 
+## Simulador (testar sem WhatsApp)
+
+Conversa com o bot pelo terminal, com as mesmas regras, IA e memória (salva em `simulador.db`). Só precisa do `GEMINI_API_KEY` no `.env`.
+
+```powershell
+.venv\Scripts\python -m bot.simular
+```
+
+- Texto normal: você fala como cliente.
+- `/audio`: simula um áudio do cliente.
+- `/dono <texto>`: fala como dono (ex.: `/dono /voltar 5511900000001`).
+- `/sair`: encerra.
+
 ## Ligando no WhatsApp (número de teste, grátis)
+
+> O número de teste da Meta é americano (+1 555). A Meta bloqueia mensagens de números de fora para celulares brasileiros (erro **130497**), então com número de teste o bot recebe as mensagens mas a resposta não chega. Para testar no WhatsApp de verdade com celulares do Brasil, use um número brasileiro na conta (ou o simulador acima).
 
 ### 1. Chave da IA
 - Gemini: aistudio.google.com → **Get API key** → cole em `GEMINI_API_KEY`.
@@ -80,6 +96,7 @@ Copie a URL `https://....trycloudflare.com` que aparecer. Ela muda toda vez que 
 2. URL de callback: `https://SUA-URL.trycloudflare.com/webhook`
 3. Token de verificação: o mesmo `VERIFY_TOKEN` do `.env` → **Verificar e salvar**.
 4. Em **Campos do webhook**, assine **messages**.
+5. Se o webhook verificou mas nenhuma mensagem chega, a conta do WhatsApp (WABA) pode não estar inscrita no seu app. Inscreva com `POST https://graph.facebook.com/v23.0/<WABA_ID>/subscribed_apps` usando o `WHATSAPP_TOKEN` (o WABA_ID é a "Identificação da conta do WhatsApp Business" na Configuração da API).
 
 ### 5. Testar
 Do celular cadastrado, mande para o número de teste da Meta:
