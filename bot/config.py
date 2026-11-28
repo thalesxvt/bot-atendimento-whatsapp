@@ -14,7 +14,7 @@ class Settings:
     owner_number: str = ""
     llm_provider: str = "gemini"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     anthropic_api_key: str = ""
     claude_model: str = "claude-haiku-5-5"
     db_path: str = "bot.db"
